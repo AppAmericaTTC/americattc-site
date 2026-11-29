@@ -33,12 +33,33 @@ var slug = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, '')).toLow
 var name = slug.replace(/-[a-z0-9]{3}$/, '').split('-').map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');
 var app = document.getElementById('app');
 var hour = new Date().getHours(), mins = new Date().getMinutes();
-var second = hour > 8 || (hour === 8 && mins >= 38);   // after the 2nd text: "now"
+var second = hour > 8 || (hour === 8 && mins >= 18);   // after the 2nd text (8:20): "now"
 
 function head() {
   return '<div class="co">America TTC</div>' + (name ? '<div class="name">' + name + '</div>' : '');
 }
+var owner = /^report-/.test(slug);
+if (owner) name = slug.replace(/^report-/, '').replace(/-[a-z0-9]{3}$/, '').split('-')[0].replace(/^./, function (c) { return c.toUpperCase(); });
+function ownerPage() {
+  app.innerHTML = head() +
+    '<h1>Site check report</h1><p class="sub">Call the crews first if needed. Then:</p>' +
+    '<button class="yes" style="background:#264276" onclick="req(\'update\')">🔄 Send me the updated report</button>' +
+    '<button class="yes" onclick="req(\'client\')">🏢 Send the count to the client</button>' +
+    '<p class="small">The client gets only the numbers, never names or phones.</p>';
+}
+function req(act) {
+  var b = app.querySelectorAll('button'); for (var i = 0; i < b.length; i++) b[i].disabled = true;
+  var body = new URLSearchParams(); body.append('who', slug); body.append('act', act);
+  fetch(SAVE_URL, { method: 'POST', mode: 'no-cors', credentials: 'omit', body: body })
+    .then(function () {
+      app.innerHTML = head() + '<div class="done">' + (act === 'update' ? '🔄' : '🏢') + '</div><div class="msg">' +
+        (act === 'update' ? 'Updated report coming by text in about 1 minute.' : 'Sending to the client. You get a confirmation text in about 1 minute.') + '</div>' +
+        '<p class="small"><a class="change" href="#" onclick="ownerPage();return false">Back</a></p>';
+    })
+    .catch(function () { for (var i = 0; i < b.length; i++) b[i].disabled = false; alert('No internet. Please try again.'); });
+}
 function ask() {
+  if (owner) { ownerPage(); return; }
   if (!slug) { app.innerHTML = head() + '<p class="sub" style="margin-top:24px">Daily site check for America TTC crew leads.</p>'; return; }
   app.innerHTML = head() +
     '<h1>' + (second ? 'Is the client on the job site now?' : 'Is the client on the job site?') + '</h1>' +
@@ -46,15 +67,23 @@ function ask() {
     '<button class="yes" onclick="send(\'Yes\')">✅ YES · SÍ · SIM</button>' +
     '<button class="no" onclick="send(\'No\')">❌ NO · NÃO · NON</button>';
 }
+function post(a, loc) {
+  var body = new URLSearchParams(); body.append('who', slug); body.append('a', a === 'Yes' ? 'y' : 'n'); if (loc) body.append('loc', loc);
+  return fetch(SAVE_URL, { method: 'POST', mode: 'no-cors', credentials: 'omit', body: body });
+}
 function send(a) {
   var b = app.querySelectorAll('button'); for (var i = 0; i < b.length; i++) b[i].disabled = true;
-  var body = new URLSearchParams(); body.append('who', slug); body.append('a', a === 'Yes' ? 'y' : 'n');
-  fetch(SAVE_URL, { method: 'POST', mode: 'no-cors', credentials: 'omit', body: body })
-    .then(function () { thanks(a); })
-    .catch(function () {
-      for (var i = 0; i < b.length; i++) b[i].disabled = false;
-      alert('No internet. Please try again. / Sin internet. Intente de nuevo.');
-    });
+  // Ask for location, but never block the answer. If allowed, send it; if refused or slow, send without it.
+  var sent = false;
+  var go = function (loc) { if (sent) return; sent = true; post(a, loc).then(function () { thanks(a); }).catch(function () { for (var i = 0; i < b.length; i++) b[i].disabled = false; alert('No internet. Please try again. / Sin internet. Intente de nuevo.'); }); };
+  if (navigator.geolocation) {
+    var done = false;
+    navigator.geolocation.getCurrentPosition(
+      function (pos) { if (done) return; done = true; go(pos.coords.latitude.toFixed(6) + ',' + pos.coords.longitude.toFixed(6)); },
+      function () { if (done) return; done = true; go(''); },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
+    setTimeout(function () { if (done) return; done = true; go(''); }, 9000);   // never leave them waiting
+  } else { go(''); }
 }
 function thanks(a) {
   app.innerHTML = head() +
