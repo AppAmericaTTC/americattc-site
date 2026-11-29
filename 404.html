@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>America TTC – Site Check</title>
+<style>
+  :root { --navy:#264276; --green:#2E9E46; --red:#D0393B; --ink:#1B2433; --muted:#5B6575; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; color:var(--ink); background:#fff; }
+  main { max-width:480px; margin:0 auto; padding:28px 16px 40px; text-align:center; }
+  .co { font-weight:800; color:var(--navy); font-size:15px; letter-spacing:.3px; }
+  .name { font-size:22px; margin:18px 0 6px; }
+  h1 { font-size:26px; line-height:1.25; margin:6px 0 4px; }
+  .sub { color:var(--muted); font-size:14px; line-height:1.5; margin:0 0 22px; }
+  button { display:block; width:100%; border:0; border-radius:16px; padding:24px 12px; margin:14px 0; font-size:22px; font-weight:800; color:#fff; cursor:pointer; }
+  .yes { background:var(--green); } .no { background:var(--red); }
+  button:disabled { opacity:.6; }
+  .done { font-size:64px; margin:30px 0 8px; }
+  .msg { font-size:22px; font-weight:700; }
+  .small { color:var(--muted); font-size:14px; margin-top:22px; }
+  a.change { color:var(--navy); font-size:15px; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+/* Where answers go: the America TTC mini app (it saves them; the main app reads them). */
+var SAVE_URL = 'https://script.google.com/macros/s/AKfycbz-FEZ2f-ABTfbW33RB-6x4iZRrhv-C2hj_PF4SKFLanEL3qux-SoZCv4HmmjRmMpgRfh/exec';
+
+var slug = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, '')).toLowerCase().replace(/[^a-z0-9-]/g, '');
+var name = slug.replace(/-[a-z0-9]{3}$/, '').split('-').map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');
+var app = document.getElementById('app');
+var hour = new Date().getHours(), mins = new Date().getMinutes();
+var second = hour > 8 || (hour === 8 && mins >= 38);   // after the 2nd text: "now"
+
+function head() {
+  return '<div class="co">America TTC</div>' + (name ? '<div class="name">' + name + '</div>' : '');
+}
+function ask() {
+  if (!slug) { app.innerHTML = head() + '<p class="sub" style="margin-top:24px">Daily site check for America TTC crew leads.</p>'; return; }
+  app.innerHTML = head() +
+    '<h1>' + (second ? 'Is the client on the job site now?' : 'Is the client on the job site?') + '</h1>' +
+    '<p class="sub">¿El cliente está en el sitio? · O cliente está na obra? · Èske kliyan an la?</p>' +
+    '<button class="yes" onclick="send(\'Yes\')">✅ YES · SÍ · SIM</button>' +
+    '<button class="no" onclick="send(\'No\')">❌ NO · NÃO · NON</button>';
+}
+function send(a) {
+  var b = app.querySelectorAll('button'); for (var i = 0; i < b.length; i++) b[i].disabled = true;
+  var body = new URLSearchParams(); body.append('who', slug); body.append('a', a === 'Yes' ? 'y' : 'n');
+  fetch(SAVE_URL, { method: 'POST', mode: 'no-cors', credentials: 'omit', body: body })
+    .then(function () { thanks(a); })
+    .catch(function () {
+      for (var i = 0; i < b.length; i++) b[i].disabled = false;
+      alert('No internet. Please try again. / Sin internet. Intente de nuevo.');
+    });
+}
+function thanks(a) {
+  app.innerHTML = head() +
+    '<div class="done">' + (a === 'Yes' ? '✅' : '❌') + '</div>' +
+    '<div class="msg">' + (a === 'Yes' ? 'Got it: the client is here.' : 'Got it: the client is NOT here.') + '</div>' +
+    '<p class="sub" style="margin-top:8px">Thank you · Gracias · Obrigado · Mèsi</p>' +
+    '<p class="small">Wrong answer? <a class="change" href="#" onclick="ask();return false">Change it</a></p>';
+}
+ask();
+</script>
+</body>
+</html>
