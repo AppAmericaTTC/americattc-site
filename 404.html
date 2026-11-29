@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>America TTC – Site Check</title>
 <style>
   :root { --navy:#264276; --green:#2E9E46; --red:#D0393B; --ink:#1B2433; --muted:#5B6575; }
@@ -25,6 +28,7 @@
 </head>
 <body>
 <main id="app"></main>
+<div style="text-align:center;color:#C3C9D2;font-size:11px;margin-top:30px">americattc.app · v3-loc</div>
 <script>
 /* Where answers go: the America TTC mini app (it saves them; the main app reads them). */
 var SAVE_URL = 'https://script.google.com/macros/s/AKfycbz-FEZ2f-ABTfbW33RB-6x4iZRrhv-C2hj_PF4SKFLanEL3qux-SoZCv4HmmjRmMpgRfh/exec';
@@ -58,6 +62,7 @@ function req(act) {
     })
     .catch(function () { for (var i = 0; i < b.length; i++) b[i].disabled = false; alert('No internet. Please try again.'); });
 }
+var VER = 'v3-loc';
 function ask() {
   if (owner) { ownerPage(); return; }
   if (!slug) { app.innerHTML = head() + '<p class="sub" style="margin-top:24px">Daily site check for America TTC crew leads.</p>'; return; }
