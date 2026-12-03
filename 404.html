@@ -78,18 +78,27 @@ function post(a, loc) {
 }
 function send(a) {
   var b = app.querySelectorAll('button'); for (var i = 0; i < b.length; i++) b[i].disabled = true;
-  // Ask for location, but never block the answer. If allowed, send it; if refused or slow, send without it.
   var sent = false;
-  var go = function (loc) { if (sent) return; sent = true; post(a, loc).then(function () { thanks(a); }).catch(function () { for (var i = 0; i < b.length; i++) b[i].disabled = false; alert('No internet. Please try again. / Sin internet. Intente de nuevo.'); }); };
-  if (navigator.geolocation) {
-    var done = false;
-    navigator.geolocation.getCurrentPosition(
-      function (pos) { if (done) return; done = true; go(pos.coords.latitude.toFixed(6) + ',' + pos.coords.longitude.toFixed(6)); },
-      function () { if (done) return; done = true; go(''); },
-      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
-    setTimeout(function () { if (done) return; done = true; go(''); }, 9000);   // never leave them waiting
-  } else { go(''); }
+  var go = function (loc) { if (sent) return; sent = true; post(a, loc).then(function () { thanks(a); }).catch(function () { alert('No internet. Please try again. / Sin internet. Intente de nuevo.'); locAsk(a); }); };
+  if (!navigator.geolocation) { locHelp(a); return; }
+  var done = false;
+  navigator.geolocation.getCurrentPosition(
+    function (pos) { if (done) return; done = true; go(pos.coords.latitude.toFixed(6) + ',' + pos.coords.longitude.toFixed(6)); },
+    function () { if (done) return; done = true; locHelp(a); },        // location off / denied → tell them to turn it on, do NOT record
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+  setTimeout(function () { if (done) return; done = true; locHelp(a); }, 11000);
 }
+// Location is required: if it's off or blocked, show how to turn it on and let them retry.
+function locHelp(a) {
+  app.innerHTML = head() +
+    '<h1>📍 Turn on location</h1>' +
+    '<p class="sub">We need your location to record this check.<br>Necesitamos tu ubicación · Precisamos da sua localização</p>' +
+    '<p class="small" style="text-align:left;line-height:1.5">📱 <b>iPhone:</b> Settings → Privacy &amp; Security → Location Services → <b>On</b>, then scroll to <b>Safari</b> → <b>While Using the App</b>. Then tap Try again below.<br><br>🤖 <b>Android:</b> Settings → Location → <b>On</b>, and allow location for your browser. Then tap Try again.</p>' +
+    '<button class="yes" onclick="send(\'' + a + '\')">🔄 Try again · Intentar de nuevo</button>' +
+    '<p class="small"><a class="change" href="#" onclick="go0(\'' + a + '\');return false">I really can\'t turn it on — answer without location</a></p>';
+}
+function locAsk(a) { var b = app.querySelectorAll('button'); for (var i = 0; i < b.length; i++) b[i].disabled = false; }
+function go0(a) { post(a, '').then(function () { thanks(a); }).catch(function () { alert('No internet. Please try again.'); }); }
 function thanks(a) {
   app.innerHTML = head() +
     '<div class="done">' + (a === 'Yes' ? '✅' : '❌') + '</div>' +
